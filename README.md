@@ -6,14 +6,20 @@ PHP Doctrine Hello World app.
 
 The easiest way to run this application is using Docker. This method requires no PHP or MySQL installation on your machine.
 
-### 1. Start the Application
+### 1. Create a `.env` file
+
+```bash
+cp .env.example .env
+```
+
+### 2. Start the Application
 
 ```bash
 cd php
 docker-compose up -d
 ```
 
-### 2. Access the Application
+### 3. Access the Application
 
 ```
 http://localhost:8080
