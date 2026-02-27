@@ -1,0 +1,13 @@
+/vendor/
+.env
+composer.lock
+.DS_Store
+
+# Codeception artifacts
+tests/_output/
+tests/_support/_generated/
+codeception.phar
+*.codeception.phar
+
+# Coverage
+/coverage/

@@ -1,0 +1,91 @@
+services:
+  # PHP/Apache Web Server
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: php-doctrine-web
+    ports:
+      - "8080:80"
+    volumes:
+      # Mount source code for development (hot reload)
+      - ./public:/var/www/html/public
+      - ./src:/var/www/html/src
+      - ./bootstrap.php:/var/www/html/bootstrap.php
+      - ./.env:/var/www/html/.env
+    environment:
+      - DB_DRIVER=pdo_mysql
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=doctrine_demo
+      - DB_USER=doctrine_user
+      - DB_PASSWORD=doctrine_pass
+      - DB_CHARSET=utf8mb4
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: php-doctrine-mysql
+    ports:
+      - "3307:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=root_password
+      - MYSQL_DATABASE=doctrine_demo
+      - MYSQL_USER=doctrine_user
+      - MYSQL_PASSWORD=doctrine_pass
+    volumes:
+      # Persist database data
+      - mysql-data:/var/lib/mysql
+      # Custom MySQL configuration for better compatibility
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/custom.cnf
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-P", "3307", "-u", "root", "-proot_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # Database setup service (runs once to initialize schema and data)
+  db-setup:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: php-doctrine-setup
+    environment:
+      - DB_DRIVER=pdo_mysql
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=doctrine_demo
+      - DB_USER=doctrine_user
+      - DB_PASSWORD=doctrine_pass
+      - DB_CHARSET=utf8mb4
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - app-network
+    command: >
+      sh -c "
+        echo 'Waiting for MySQL to be fully ready...' &&
+        sleep 5 &&
+        php setup-database.php &&
+        echo 'Database setup completed successfully!'
+      "
+    restart: "no"
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+    driver: local
