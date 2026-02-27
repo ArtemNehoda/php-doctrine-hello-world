@@ -1,6 +1,6 @@
 # PHP Doctrine Hello World App
 
-PHP Doctrine Hello World app build for my tech interview.
+PHP Doctrine Hello World app.
 
 ## Quick Start
 
